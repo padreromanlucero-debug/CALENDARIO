@@ -1,0 +1,21 @@
+{
+    "name": "Calendario de Adviento Interactivo",
+    "short_name": "Adviento App",
+    "description": "Un calendario espiritual de Adviento con evangelios y propósitos diarios.",
+    "start_url": "/index.html",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#ff6347",
+    "icons": [
+        {
+            "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Nativity_scene.jpg/192px-Nativity_scene.jpg",
+            "sizes": "192x192",
+            "type": "image/jpeg"
+        },
+        {
+            "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Nativity_scene.jpg/512px-Nativity_scene.jpg",
+            "sizes": "512x512",
+            "type": "image/jpeg"
+        }
+    ]
+}

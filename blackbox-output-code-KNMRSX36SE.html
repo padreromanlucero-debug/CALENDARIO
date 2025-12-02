@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendario de Adviento Interactivo</title>
+    <link rel="manifest" href="manifest.json"> <!-- Enlace al manifest para PWA -->
+    <meta name="theme-color" content="#ff6347"> <!-- Color de la app -->
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Nativity_scene.jpg/800px-Nativity_scene.jpg'); /* Imagen de pesebre */
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            color: #333;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            max-width: 600px;
+            margin: 20px auto;
+        }
+        .day {
+            background-color: rgba(255, 99, 71, 0.8); /* Rojo navideño con transparencia */
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-size: 0.9em; /* Ajuste para que quepa el texto */
+        }
+        .day:hover {
+            background-color: rgba(255, 69, 0, 0.8);
+        }
+        .day.opened {
+            background-color: rgba(50, 205, 50, 0.8); /* Verde para días abiertos */
+            cursor: default;
+        }
+        .surprise {
+            margin-top: 20px;
+            font-size: 1.2em;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 10px;
+            border-radius: 10px;
+            max-width: 600px;
+            margin: 20px auto;
+        }
+        .surprise h3 {
+            margin: 0 0 10px 0;
+        }
+        .surprise p {
+            margin: 5px 0;
+            line-height: 1.5;
+        }
+        footer {
+            margin-top: 40px;
+            padding: 10px;
+            background-color: rgba(255, 255, 255, 0.8);
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+        /* Estilo para el modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            max-width: 500px;
+        }
+        .modal img {
+            max-width: 100%;
+            height: auto;
+            margin-bottom: 10px;
+        }
+        .modal p {
+            font-size: 1.1em;
+            line-height: 1.5;
+            margin: 10px 0;
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover {
+            color: black;
+        }
+    </style>
+</head>
+<body>
+    <h1>Calendario de Adviento Interactivo</h1>
+    <p>Haz clic en cada día para revelar el evangelio y propósito espiritual. ¡Feliz Navidad!</p>
+    <div class="calendar" id="calendar"></div>
+    <div class="surprise" id="surprise"></div>
+
+    <!-- Modal para las imágenes especiales -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close" id="closeModal">&times;</span>
+            <h2 id="modalTitle"></h2>
+            <img id="modalImage" src="" alt="">
+            <p id="modalMessage"></p>
+        </div>
+    </div>
+
+    <footer>
+        Parroquia Nuestra Señora del Luján Fighiera
+    </footer>
+
+    <script>
+        // Registrar el service worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js')
+                .then(reg => console.log('Service Worker registrado'))
+                .catch(err => console.log('Error registrando SW', err));
+        }
+
+        const surprises = [
+            {
+                gospel: "Isaías 11:1-2 - 'Saldrá un renuevo del tronco de Jesé, y un vástago brotará de sus raíces.'",
+                purpose: "Propósito: Reflexiona sobre la esperanza que trae Jesús. Comparte una palabra de aliento con alguien que esté pasando por dificultades."
+            },
+            {
+                gospel: "Lucas 1:26-38 - 'El Espíritu Santo vendrá sobre ti, y el poder del Altísimo te cubrirá con su sombra.'",
+                purpose: "Propósito: Piensa en la humildad de María. Hoy, comparte un acto de servicio con tu familia o comunidad."
+            },
+            {
+                gospel: "Mateo 1:18-25 - 'José, hijo de David, no temas recibir a María tu mujer.'",
+                purpose: "Propósito: Recuerda la fe de José. Comparte tu fe con alguien cercano, invitándolo a una oración juntos."
+            },
+            {
+                gospel: "Lucas 1:39-45 - 'Bendita tú entre las mujeres, y bendito el fruto de tu vientre.'",
+                purpose: "Propósito: Celebra la alegría del encuentro. Comparte una sonrisa o un abrazo con alguien que lo necesite."
+            },
+            {
+                gospel: "Lucas 1:46-56 - 'Engrandece mi alma al Señor, y mi espíritu se regocija en Dios mi Salvador.'",
+                purpose: "Propósito: Alaba a Dios por sus bendiciones. Comparte una gratitud con un amigo, expresando lo que aprecias de él."
+            },
+            {
+                gospel: "Lucas 1:57-66 - 'Y todos los que lo oyeron se maravillaron de las cosas que se decían de él.'",
+                purpose: "Propósito: Maravíllate ante los milagros de Dios. Comparte una historia de fe con tu familia durante la cena."
+            },
+            {
+                gospel: "Lucas 1:67-79 - 'Y tú, niño, serás llamado profeta del Altísimo.'",
+                purpose: "Propósito: Piensa en el rol de Juan el Bautista. Comparte una profecía de esperanza con alguien desanimado."
+            },
+            {
+                gospel: "Mateo 3:1-12 - 'Arrepentíos, porque el reino de los cielos se ha acercado.'",
+                purpose: "Propósito: Reflexiona sobre el arrepentimiento. Comparte un perdón con alguien, sanando una relación."
+            },
+            {
+                gospel: "Lucas 3:1-6 - 'Toda carne verá la salvación de Dios.'",
+                purpose: "Propósito: Espera la salvación. Comparte una oración por la paz mundial con tus seres queridos."
+            },
+            {
+                gospel: "Lucas 3:7-18 - 'El que tenga dos túnicas, dé una al que no tiene.'",
+                purpose: "Propósito: Practica la generosidad. Comparte una prenda o comida con alguien necesitado."
+            },
+            {
+                gospel: "Juan 1:6-8 - 'Vino un hombre enviado de Dios, llamado Juan.'",
+                purpose: "Propósito: Recuerda a los precursores. Comparte tu testimonio de fe con un joven."
+            },
+            {
+                gospel: "Juan 1:9-14 - 'A todos los que le recibieron, les dio potestad de ser hijos de Dios.'",
+                purpose: "Propósito: Acepta tu filiación divina. Comparte amor incondicional con tu familia."
+            },
+            {
+                gospel: "Juan 1:15-18 - 'De su plenitud todos hemos recibido.'",
+                purpose: "Propósito: Agradece la plenitud de Dios. Comparte una bendición con alguien enfermo."
+            },
+            {
+                gospel: "Juan 1:19-28 - 'Yo soy voz del que clama en el desierto.'",
+                purpose: "Propósito: Escucha la voz de Dios. Comparte un momento de silencio y reflexión con otros."
+            },
+            {
+                gospel: "Juan 1:29-34 - 'He aquí el Cordero de Dios, que quita el pecado del mundo.'",
+                purpose: "Propósito: Admira el sacrificio de Jesús. Comparte un acto de sacrificio por el bien común."
+            },
+            {
+                gospel: "Juan 1:35-42 - 'Venid y ved.'",
+                purpose: "Propósito: Invita a otros a conocer a Jesús. Comparte una invitación a la iglesia o a una actividad espiritual."
+            },
+            {
+                gospel: "Juan 1:43-51 - 'He aquí un israelita en quien no hay engaño.'",
+                purpose: "Propósito: Busca la sinceridad. Comparte una verdad honesta con alguien cercano."
+            },
+            {
+                gospel: "Mateo 4:12-17 - 'El pueblo que estaba sentado en tinieblas vio gran luz.'",
+                purpose: "Propósito: Busca la luz de Cristo. Comparte esperanza con alguien en oscuridad."
+            },
+            {
+                gospel: "Mateo 4:18-22 - 'Venid en pos de mí, y os haré pescadores de hombres.'",
+                purpose: "Propósito: Responde al llamado. Comparte tu vocación con otros, inspirándolos."
+            },
+            {
+                gospel: "Lucas 2:1-7 - 'No había lugar para ellos en el mesón.'",
+                purpose: "Propósito: Reflexiona sobre la humildad. Comparte hospitalidad con un extraño."
+            },
+            {
+                gospel: "Lucas 2:8-14 - 'Gloria a Dios en las alturas, y en la tierra paz.'",
+                purpose: "Propósito: Anuncia la paz. Comparte un mensaje de paz en tus redes sociales."
+            },
+            {
+                gospel: "Lucas 2:15-20 - 'Fueron de prisa, y hallaron a María y a José, y al niño.'",
+                purpose: "Propósito: Busca a Jesús. Comparte una visita o llamada a alguien solitario."
+            },
+            {
+                gospel: "Lucas 2:21-24 - 'Cuando se cumplieron los ocho días para circuncidarlo.'",
+                purpose: "Propósito: Honra las tradiciones. Comparte una tradición familiar con otros."
+            },
+            {
+                gospel: "Lucas 2:25-35 - 'Mis ojos han visto tu salvación.'",
+                purpose: "Propósito: Espera la salvación. Comparte alegría con el mundo en este día sagrado."
+            }
+        ];
+
+        // URLs de imágenes y mensajes espirituales para días especiales (de Wikimedia Commons, dominio público)
+        const specialImages = {
+            22: { 
+                title: "San José", 
+                src: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Saint_Joseph_with_the_Infant_Jesus_by_Guido_Reni.jpg/400px-Saint_Joseph_with_the_Infant_Jesus_by_Guido_Reni.jpg",
+                message: "San José, protector y guía, nos recuerda la importancia de la fe y la humildad. Hoy, comparte tu protección con alguien cercano: ofrece una mano amiga o un consejo sabio. ¡Que tu hogar se llene de paz y amor!"
+            },
+            23: { 
+                title: "Virgen María", 
+                src: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Madonna_and_Child_by_Duccio_di_Buoninsegna.jpg/400px-Madonna_and_Child_by_Duccio_di_Buoninsegna.jpg",
+                message: "La Virgen María, símbolo de amor maternal y esperanza, nos invita a abrir nuestros corazones. Comparte hoy una palabra de consuelo o un gesto de bondad con alguien que lo necesite. ¡Que la luz de la Navidad ilumine tu camino!"
+            },
+            24: { 
+                title: "Niño Dios", 
+                src: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Infant_Jesus_by_Murillo.jpg/400px-Infant_Jesus_by_Murillo.jpg",
+                message: "El Niño Dios, encarnación de la paz y la alegría, nos llama a compartir la esperanza del mundo. Hoy, regala una sonrisa, un abrazo o un acto de generosidad. ¡Feliz Navidad! Que este día traiga paz a tu corazón y al de los demás."
+            }
+        };
+
+        const calendar = document.getElementById('calendar');
+        const surpriseDiv = document.getElementById('surprise');
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalImage = document.getElementById('modalImage');
+        const modalMessage = document.getElementById('modalMessage');
+        const closeModal = document.getElementById('closeModal');
+
+        // Cerrar modal
+        closeModal.onclick = () => modal.style.display = "none";
+        window.onclick = (event) => {
+            if (event.target === modal) modal.style.display = "none";
+        };
+
+        for (let i = 1; i <= 24; i++) {
+            const day = document.createElement('div');
+            day.className = 'day';
+            day.textContent = `${i} de diciembre`; // Fecha completa
+            day.addEventListener('click', () => {
+                if (!day.classList.contains('opened')) {
+                    day.classList.add('opened');
+                    if (specialImages[i]) {
+                        // Mostrar modal con imagen especial y mensaje
+                        modalTitle.textContent = specialImages[i].title;
+                        modalImage.src = specialImages[i].src;
+                        modalMessage.textContent = specialImages[i].message;
+                        modal.style.display = "flex";
+                        // Mostrar también el evangelio y propósito en la sección principal
+                        surpriseDiv.innerHTML = `
+                            <h3>Evangelio del ${i} de diciembre</h3>
+                            <p><strong>${surprises[i - 1].gospel}</strong></p>
+                            <p><em>${surprises[i - 1].purpose}</em></p>
+                        `;
+                    } else {
+                        // Mostrar evangelio y propósito normal
+                        surpriseDiv.innerHTML = `
+                            <h3>Evangelio del ${i} de diciembre</h3>
+                            <p><strong>${surprises[i - 1].gospel}</strong></p>
+                            <p><em>${surprises[i - 1].purpose}</em></p>
+                        `;
+                    }
+                }
+            });
+            calendar.appendChild(day);
+        }
+    </script>
+</body>
+</html>
